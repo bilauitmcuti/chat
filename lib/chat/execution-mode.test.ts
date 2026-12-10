@@ -55,6 +55,17 @@ describe("shouldPreferSingleStream", () => {
     ).toBe(true);
   });
 
+  it("prefers single_stream for an MCP docs question", () => {
+    expect(
+      shouldPreferSingleStream({
+        hasMatchedActivity: false,
+        isSimple: false,
+        topics: ["mcp_server"],
+        isComplexTurn: true,
+      })
+    ).toBe(true);
+  });
+
   it("prefers single_stream for calendar-only topics including complex questions", () => {
     expect(
       shouldPreferSingleStream({

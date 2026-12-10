@@ -89,6 +89,23 @@ Jangan rujuk DATA CONTEXT atau search_calendar_activities kepada pengguna.`;
     expect(out).toContain("01-06-2026");
   });
 
+  it("keeps MCP tool names and fenced config on an MCP turn", () => {
+    const raw = [
+      "Call get_lecture_weeks and get_academic_meta first.",
+      "```json",
+      '{"url":"https://mcp.bilauitmcuti.com/mcp"}',
+      "```",
+    ].join("\n");
+    const kept = cleanAiReply(raw, { preserveSetupDetail: true });
+    expect(kept).toContain("get_lecture_weeks");
+    expect(kept).toContain("get_academic_meta");
+    expect(kept).toContain("https://mcp.bilauitmcuti.com/mcp");
+    expect(kept).toContain("```json");
+
+    const stripped = cleanAiReply(raw);
+    expect(stripped).not.toContain("get_lecture_weeks");
+  });
+
   it("strips API field labels like startDate from replies", () => {
     const raw = "Cuti Semester startDate: 2026-06-01 hingga 12 Jul 2026.";
     const out = cleanAiReply(raw);

@@ -8,6 +8,7 @@ import {
   pickProgressPhrase,
   replaceReasoningParagraph,
   resolveReasoningIntent,
+  resolveReasoningSource,
   validateReasoningStatus,
   wordCount,
 } from "@/lib/chat/reasoning-status";
@@ -305,6 +306,29 @@ describe("reasoning-status + templates", () => {
         hasMatchedActivity: false,
       })
     ).toBe("uitm_general");
+
+    expect(
+      resolveReasoningIntent({
+        message: "apa itu MCP plugin?",
+        topics: ["mcp_server"],
+        programLabel: "All",
+        sessionCount: 1,
+        hasMatchedActivity: false,
+      })
+    ).toBe("mcp_docs");
+    expect(resolveReasoningSource("mcp_docs", ["mcp_server"])).toBe(
+      "Bila UiTM Cuti MCP documentation"
+    );
+    const status = buildReasoningStatus({
+      message: "apa itu MCP plugin?",
+      topics: ["mcp_server"],
+      programLabel: "All",
+      sessionCount: 1,
+      hasMatchedActivity: false,
+    });
+    expect(status.source).toBe("Bila UiTM Cuti MCP documentation");
+    expect(status.progress_summary.toLowerCase()).not.toContain("academic calendar");
+    expect(status.progress_summary.toLowerCase()).not.toMatch(/\btools\b|\bapi\b/);
 
     expect(
       resolveReasoningIntent({

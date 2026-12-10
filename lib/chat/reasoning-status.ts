@@ -29,6 +29,7 @@ export type ReasoningIntent =
   | "matched_activity"
   | "multi_session"
   | "general_info"
+  | "mcp_docs"
   | "retry";
 
 export interface ReasoningStatus {
@@ -166,6 +167,7 @@ function resolveTopicFocus(input: {
   hasMatchedActivity: boolean;
   sessionCount: number;
 }): TopicFocus {
+  if (input.topics.includes("mcp_server")) return "uitm_only";
   if (input.hasMatchedActivity) return "matched_activity";
   if (isStudentFocusedMessage(input.message) && input.topics.includes("uitm_general")) {
     return "student";
@@ -181,6 +183,7 @@ function resolveTopicFocus(input: {
 }
 
 export function resolveReasoningIntent(input: ReasoningStatusInput): ReasoningIntent {
+  if (input.topics.includes("mcp_server")) return "mcp_docs";
   if (input.phaseHint === "retry") return "retry";
 
   const lower = input.message.toLowerCase().trim();
@@ -234,6 +237,9 @@ export function resolveReasoningSource(
   intent: ReasoningIntent,
   topics: ChatTopic[]
 ): string {
+  if (intent === "mcp_docs" || topics.includes("mcp_server")) {
+    return "Bila UiTM Cuti MCP documentation";
+  }
   if (intent === "public_holiday" || topics.includes("public_holiday")) {
     return "official public holiday calendar";
   }
@@ -276,6 +282,8 @@ export function resolveReasoningTopic(
       return activityName ? `${activityName} dates` : "calendar event dates";
     case "multi_session":
       return "multi-session calendar dates";
+    case "mcp_docs":
+      return "MCP server and plugin";
     case "retry":
       return "official calendar information";
     case "general_info":
@@ -336,6 +344,7 @@ const TOPIC_CATEGORY_ALIASES: Record<string, string[]> = {
     "semester",
     "tarikh",
   ],
+  "mcp server and plugin": ["mcp server and plugin", "mcp", "plugin", "claude plugin"],
 };
 
 function normalizeTopicKey(topic: string): string {
@@ -365,6 +374,9 @@ export function topicsMatch(a: string, b: string): boolean {
 
 export function classifyTopicFromText(text: string): string | null {
   const lower = text.toLowerCase();
+  if (/\bmcp\b/.test(lower) || lower.includes("model context protocol") || lower.includes("claude plugin")) {
+    return "MCP server and plugin";
+  }
   if (/\b(short semester|intersession|semester pendek)\b/i.test(lower)) {
     return "short semester dates";
   }

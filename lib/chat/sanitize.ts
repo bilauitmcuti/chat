@@ -89,15 +89,21 @@ export function promoteListSectionTitles(content: string): string {
  * Strip prompt/context/tool leakage (section banners, variable names, tool ids)
  * so students never see internal wiring in the reply.
  */
-export function stripInternalContextLeakage(text: string): string {
+export function stripInternalContextLeakage(
+  text: string,
+  options?: { keepToolNames?: boolean }
+): string {
   const withoutBannerLines = text
     .split("\n")
     .filter((line) => !INTERNAL_CONTEXT_BANNER_LINE.test(line.trim()))
     .join("\n");
 
-  return withoutBannerLines
-    .replace(INTERNAL_CONTEXT_PHRASES, "")
-    .replace(INTERNAL_TOOL_NAMES, "")
+  const withoutPhrases = withoutBannerLines.replace(INTERNAL_CONTEXT_PHRASES, "");
+  const withoutTools = options?.keepToolNames
+    ? withoutPhrases
+    : withoutPhrases.replace(INTERNAL_TOOL_NAMES, "");
+
+  return withoutTools
     .replace(INTERNAL_API_FIELD_LABEL, "")
     .replace(/\(\s*authoritative[^)]*\)/gi, "")
     .replace(/\(\s*API-backed[^)]*\)/gi, "")
@@ -178,7 +184,10 @@ export function normalizeLatexArtifacts(text: string): string {
   return out.replace(/\\text\{([^}]*)\}/g, "$1");
 }
 
-export function cleanAiReply(rawReply: string): string {
+export function cleanAiReply(
+  rawReply: string,
+  options?: { preserveSetupDetail?: boolean }
+): string {
   const fromPlanning = extractFinalAnswerFromPlanning(rawReply);
   const source = fromPlanning ?? rawReply;
 
@@ -208,13 +217,16 @@ export function cleanAiReply(rawReply: string): string {
     })
     .join("\n");
 
-  const cleaned = normalizeLatexArtifacts(withoutPlanningLines)
+  let cleaned = normalizeLatexArtifacts(withoutPlanningLines)
     .replace(INTERNAL_MODE_TAG, "")
     .replace(/\((?:PAST|NOW|UPCOMING)\)\s*/gi, "")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/\*([^*]+)\*/g, "$1")
-    .replace(/^[\s]*\*\s/gm, "- ")
-    .replace(/`([^`]+)`/g, "$1")
+    .replace(/^[\s]*\*\s/gm, "- ");
+  if (!options?.preserveSetupDetail) {
+    cleaned = cleaned.replace(/`([^`]+)`/g, "$1");
+  }
+  cleaned = cleaned
     .replace(/~~/g, "")
     .replace(new RegExp(`\\|\\s*(?:${internalFields})\\s*:\\s*[^|\\n]+`, "gi"), "")
     .replace(new RegExp(`["'](?:${internalFields})["']\\s*:\\s*["'][^"']+["']`, "gi"), "")
@@ -223,5 +235,7 @@ export function cleanAiReply(rawReply: string): string {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
-  return stripInternalContextLeakage(promoteListSectionTitles(cleaned));
+  return stripInternalContextLeakage(promoteListSectionTitles(cleaned), {
+    keepToolNames: options?.preserveSetupDetail,
+  });
 }

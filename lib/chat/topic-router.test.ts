@@ -35,6 +35,13 @@ describe("routeChatTopics", () => {
   it("routes day-status questions to academic_calendar", () => {
     const route = routeChatTopics("ada kelas hari ini?", false);
     expect(route.topics).toContain("academic_calendar");
+    expect(route.topics).not.toContain("mcp_server");
+  });
+
+  it("keeps exam questions on the academic calendar", () => {
+    const route = routeChatTopics("bila peperiksaan", false);
+    expect(route.topics).toContain("academic_calendar");
+    expect(route.topics).not.toContain("mcp_server");
   });
 
   it("routes greetings and test phrases away from academic calendar", () => {
@@ -47,6 +54,19 @@ describe("routeChatTopics", () => {
     expect(routeChatTopics("test", false, { isMinimalTurn: true }).topics).toEqual(
       []
     );
+  });
+
+  it("routes MCP server and plugin questions only to the docs topic", () => {
+    expect(routeChatTopics("macam mana nak connect MCP server?", false).topics).toEqual([
+      "mcp_server",
+    ]);
+    expect(routeChatTopics("apa itu MCP plugin?", false).topics).toEqual(["mcp_server"]);
+    expect(routeChatTopics("how do I install the claude plugin?", false).topics).toEqual([
+      "mcp_server",
+    ]);
+    expect(
+      routeChatTopics("how do I use MCP to see the exam week?", false).topics
+    ).toEqual(["mcp_server"]);
   });
 
   it("still defaults non-minimal ambiguous chat to academic calendar", () => {

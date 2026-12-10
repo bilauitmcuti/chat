@@ -192,6 +192,20 @@ const PROGRESS_SUMMARY_POOLS: Record<
       "Tarikh merentas {sessions} sedang dipadankan supaya jawapan mencerminkan jadual rasmi bagi setiap pilihan dengan jelas.",
     ],
   },
+  mcp_docs: {
+    en: [
+      "I'm reading the Bila UiTM Cuti MCP server guide so the setup steps, sign-in, and plugin instructions match the published documentation.",
+      "The published MCP server guide is being read so connector setup, sign-in, and the plugin explanation stay aligned with that page.",
+      "Setup steps for the MCP server are being taken from the published guide so the explanation matches what that page says.",
+      "The MCP server documentation is being reviewed so sign-in, client setup, and the plugin notes stay faithful to the published page.",
+    ],
+    malay: [
+      "Saya sedang membaca panduan pelayan MCP Bila UiTM Cuti supaya langkah persediaan, log masuk, dan arahan plugin sepadan dengan dokumentasi yang diterbitkan.",
+      "Panduan pelayan MCP yang diterbitkan sedang dibaca supaya persediaan penyambung, log masuk, dan penerangan plugin kekal selari dengan halaman itu.",
+      "Langkah persediaan pelayan MCP diambil daripada panduan yang diterbitkan supaya penjelasan sepadan dengan apa yang halaman itu nyatakan.",
+      "Dokumentasi pelayan MCP sedang diteliti supaya log masuk, persediaan klien, dan nota plugin kekal setia kepada halaman yang diterbitkan.",
+    ],
+  },
   general_info: {
     en: [
       "The official academic information that matches your question is being reviewed so the answer stays accurate and relevant.",

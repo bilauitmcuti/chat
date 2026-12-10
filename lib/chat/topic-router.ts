@@ -7,7 +7,8 @@ export type ChatTopic =
   | "academic_calendar"
   | "lecture_weeks"
   | "public_holiday"
-  | "uitm_general";
+  | "uitm_general"
+  | "mcp_server";
 
 export interface TopicRouteResult {
   topics: ChatTopic[];
@@ -163,6 +164,56 @@ export function messageAsksUitmGeneral(message: string): boolean {
   return includesAny(lower, UITM_GENERAL_PHRASES);
 }
 
+/** Bila UiTM Cuti MCP server or Claude plugin — not a calendar-date question. */
+export function messageAsksMcpDocs(message: string): boolean {
+  const lower = message.toLowerCase();
+  if (/\bmcp\b/.test(lower)) return true;
+  if (lower.includes("model context protocol")) return true;
+  if (lower.includes("mcp.bilauitmcuti")) return true;
+  if (lower.includes("claude plugin")) return true;
+  return false;
+}
+
+/** A later message that should leave an MCP thread for calendar or UiTM info. */
+export function messageLeavesMcpDocs(message: string): boolean {
+  if (messageAsksMcpDocs(message)) return false;
+  return (
+    messageAsksPublicHoliday(message) ||
+    messageAsksLectureWeeks(message) ||
+    messageAsksUitmGeneral(message) ||
+    messageAsksDayStatus(message) ||
+    messageAsksAcademicCalendar(message)
+  );
+}
+
+/**
+ * Keep MCP questions on the docs page. Clef and follow-ups must not add the calendar back.
+ */
+export function finalizeMcpDocsRoute(
+  message: string,
+  route: TopicRouteResult,
+  carriedTopics: readonly ChatTopic[] = []
+): TopicRouteResult {
+  if (messageAsksMcpDocs(message)) {
+    return { topics: ["mcp_server"], hasNamedActivity: false };
+  }
+  const staysOnMcp =
+    carriedTopics.includes("mcp_server") &&
+    route.topics.includes("mcp_server") &&
+    !messageLeavesMcpDocs(message);
+  if (staysOnMcp) {
+    return { topics: ["mcp_server"], hasNamedActivity: false };
+  }
+  if (route.topics.includes("mcp_server") && messageLeavesMcpDocs(message)) {
+    const topics = route.topics.filter((topic) => topic !== "mcp_server");
+    return {
+      topics: topics.length > 0 ? topics : ["academic_calendar"],
+      hasNamedActivity: route.hasNamedActivity,
+    };
+  }
+  return route;
+}
+
 export function messageAsksAcademicCalendar(message: string): boolean {
   const lower = message.toLowerCase();
   if (includesAny(lower, ACADEMIC_CALENDAR_PHRASES)) return true;
@@ -220,6 +271,10 @@ export function routeChatTopics(
   hasNamedActivity: boolean,
   options?: { isMinimalTurn?: boolean }
 ): TopicRouteResult {
+  if (messageAsksMcpDocs(message)) {
+    return { topics: ["mcp_server"], hasNamedActivity: false };
+  }
+
   if (options?.isMinimalTurn === true && !hasNamedActivity) {
     return { topics: [], hasNamedActivity: false };
   }

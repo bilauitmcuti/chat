@@ -18,6 +18,8 @@ describe("isMinimalConversationalMessage", () => {
   });
 
   it("does not treat calendar or UiTM questions as minimal", () => {
+    expect(isMinimalConversationalMessage("MCP plugin")).toBe(false);
+    expect(isMinimalConversationalMessage("MCP server")).toBe(false);
     expect(isMinimalConversationalMessage("bila cuti")).toBe(false);
     expect(isMinimalConversationalMessage("yuran")).toBe(false);
     expect(isMinimalConversationalMessage("when is exam")).toBe(false);

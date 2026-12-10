@@ -180,16 +180,6 @@ export default function ChatPage() {
   const [headerVisible, setHeaderVisible] = useState(true);
   const keepDropdownOpenRef = useRef(false);
   const lastScrollTop = useRef(0);
-  const selectionRef = useRef({
-    program: selectedProgram,
-    sessionsByProgram,
-    selectedSessions,
-  });
-  selectionRef.current = {
-    program: selectedProgram,
-    sessionsByProgram,
-    selectedSessions,
-  };
   const [isLoading, setIsLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [reactions, setReactions] = useState<Record<string, "up" | "down" | null>>({});
@@ -289,7 +279,12 @@ export default function ChatPage() {
       const fromHomepage = resolveHomepageChatHydration();
       if (!fromHomepage) return;
       // Apply only when homepage sources differ from live chat (e.g. other tab).
-      if (isChatSelectionInSyncWithHomepage(selectionRef.current, fromHomepage)) {
+      if (
+        isChatSelectionInSyncWithHomepage(
+          { program: selectedProgram, sessionsByProgram, selectedSessions },
+          fromHomepage
+        )
+      ) {
         return;
       }
       setSessionsByProgram(fromHomepage.sessionsByProgram);
@@ -307,7 +302,12 @@ export default function ChatPage() {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("storage", onStorage);
     };
-  }, [hydrateChatFromHomepageSources]);
+  }, [
+    hydrateChatFromHomepageSources,
+    selectedProgram,
+    sessionsByProgram,
+    selectedSessions,
+  ]);
 
   // Persist after hydrate has committed (selectionReady), keeping cookie ↔ homepage in sync.
   useLayoutEffect(() => {
@@ -407,9 +407,11 @@ export default function ChatPage() {
   const isEmptyChatRef = useRef(messages.length === 0);
   const requiresTurnstileRef = useRef(requiresTurnstile);
   const turnstileTokenRef = useRef(turnstileToken);
-  isEmptyChatRef.current = messages.length === 0;
-  requiresTurnstileRef.current = requiresTurnstile;
-  turnstileTokenRef.current = turnstileToken;
+  useLayoutEffect(() => {
+    isEmptyChatRef.current = messages.length === 0;
+    requiresTurnstileRef.current = requiresTurnstile;
+    turnstileTokenRef.current = turnstileToken;
+  }, [messages.length, requiresTurnstile, turnstileToken]);
 
   const requestComposerWarmup = useCallback(() => {
     void ensureCalendarMeta();

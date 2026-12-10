@@ -28,6 +28,24 @@ function baseCtx(overrides: Partial<AgentTurnContext> = {}): AgentTurnContext {
 }
 
 describe("buildToolRegistryForTurn", () => {
+  it("returns no tools when the turn is only the MCP docs", () => {
+    const ask = buildToolRegistryForTurn(
+      baseCtx({
+        message: "macam mana nak connect MCP server?",
+        topicRoute: { topics: ["mcp_server"], hasNamedActivity: false },
+      })
+    );
+    expect(ask).toEqual([]);
+
+    const plan = buildToolRegistryForTurn(
+      baseCtx({
+        topicRoute: { topics: ["mcp_server"], hasNamedActivity: false },
+      }),
+      "plan"
+    );
+    expect(plan).toEqual([]);
+  });
+
   it("exposes calendar tools for academic_calendar topic", () => {
     const tools = buildToolRegistryForTurn(baseCtx());
     expect(tools).toContain("search_calendar_activities");

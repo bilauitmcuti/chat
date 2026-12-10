@@ -3,6 +3,7 @@ import { CHAT_IN_SCOPE_COMPLETION_HINT } from "@/lib/chat/response-format";
 import {
   messageAsksAcademicCalendar,
   messageAsksLectureWeeks,
+  messageAsksMcpDocs,
   messageAsksPublicHoliday,
   messageAsksUitmGeneral,
 } from "@/lib/chat/topic-router";
@@ -338,6 +339,7 @@ function hasSubstantiveTopicIntent(message: string): boolean {
     messageAsksLectureWeeks(message) ||
     messageAsksPublicHoliday(message) ||
     messageAsksUitmGeneral(message) ||
+    messageAsksMcpDocs(message) ||
     messageAsksDetail(message) ||
     messageNeedsListOrSchedule(message) ||
     isTableFormatRequested(message)

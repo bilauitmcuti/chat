@@ -1,4 +1,5 @@
 import { TABLE_OUTPUT_RULE } from "@/lib/chat/intent";
+import { MCP_SERVER_DOCS_URL } from "@/lib/chat/mcp-docs";
 import type { ChatTopic } from "@/lib/chat/topic-router";
 import {
   CHAT_ANSWER_MODE_POLICY,
@@ -121,6 +122,34 @@ export function buildChatAssistantSystemPrompt(params: BuildChatPromptParams): s
   }
 
   return result;
+}
+
+export function buildMcpDocsSystemPrompt(
+  todayFormatted: string,
+  docsMarkdown: string | null
+): string {
+  const sourceBody = docsMarkdown
+    ? docsMarkdown
+    : [
+        "(page could not be read)",
+        `Tell the user the guide at ${MCP_SERVER_DOCS_URL} could not be read just now.`,
+        "Do not invent connector URLs, client config, redirect URLs, sign-in steps, or rate limits.",
+      ].join("\n");
+
+  return [
+    `You are "Bila" — an assistant for UiTM students.`,
+    "The user is asking about the Bila UiTM Cuti MCP server or the Claude plugin.",
+    `MAIN SOURCE: ${MCP_SERVER_DOCS_URL}`,
+    "Explain setup, sign-in, client config, rate limits, troubleshooting, and the Claude plugin only from the documentation below.",
+    "Copy URLs, JSON, TOML, commands, and tool names exactly from that page.",
+    "The calendar data behind the server is unofficial and is not affiliated with UiTM. Say that when dates or reliance matter.",
+    `If the page does not cover the question, say so and link ${MCP_SERVER_DOCS_URL}. Do not invent setup.`,
+    "Do not answer from the academic calendar. Do not dump semester dates.",
+    `TODAY (Malaysia, UTC+8): ${todayFormatted}`,
+    "",
+    `=== MCP SERVER DOCS (${MCP_SERVER_DOCS_URL}) ===`,
+    sourceBody,
+  ].join("\n");
 }
 
 export function usesResearchStylePrompt(topics: ChatTopic[]): boolean {

@@ -21,6 +21,9 @@ export function buildToolRegistryForTurn(
 ): ChatToolName[] {
   if (modeDisablesTools(mode)) return [];
 
+  const topics = ctx.topicRoute.topics;
+  if (topics.length === 1 && topics[0] === "mcp_server") return [];
+
   if (mode === "summarize") {
     const tools = new Set<ChatToolName>();
     if (
@@ -55,7 +58,6 @@ export function buildToolRegistryForTurn(
   }
 
   const tools = new Set<ChatToolName>();
-  const { topics } = ctx.topicRoute;
   const dayScope = resolveDateScope(ctx.message, ctx.todayISO);
   const wantsToday =
     messageAsksDayStatus(ctx.message) || dayScope?.kind === "day";

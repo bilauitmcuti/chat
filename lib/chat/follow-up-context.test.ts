@@ -130,6 +130,44 @@ describe("mergeFollowUpTopics", () => {
     expect(topics).toEqual(["public_holiday"]);
   });
 
+  it("keeps a short follow-up on the MCP docs topic", () => {
+    const cursor = resolveFollowUpTurn({
+      message: "Cursor?",
+      history: [
+        { role: "user", content: "macam mana nak connect MCP server?" },
+        { role: "assistant", content: "Tambah URL server, kemudian sign in dengan Google." },
+      ],
+    });
+    expect(cursor.suppressMinimalTurn).toBe(true);
+    expect(cursor.carriedTopics).toEqual(["mcp_server"]);
+    expect(mergeFollowUpTopics(cursor.carriedTopics, "Cursor?", false)).toEqual([
+      "mcp_server",
+    ]);
+
+    const limit = resolveFollowUpTurn({
+      message: "rate limit?",
+      history: [
+        { role: "user", content: "apa itu MCP plugin?" },
+        { role: "assistant", content: "Plugin Claude ialah pemasangan pilihan untuk alur yang sama." },
+      ],
+    });
+    expect(limit.carriedTopics).toEqual(["mcp_server"]);
+  });
+
+  it("leaves MCP when the next question is the academic calendar", () => {
+    const result = resolveFollowUpTurn({
+      message: "bila exam?",
+      history: [
+        { role: "user", content: "apa itu MCP plugin?" },
+        { role: "assistant", content: "Plugin Claude ialah pemasangan pilihan." },
+      ],
+    });
+    expect(result.carriedTopics).toEqual([]);
+    expect(mergeFollowUpTopics(["mcp_server"], "bila exam?", false)).toEqual([
+      "academic_calendar",
+    ]);
+  });
+
   it("adds lecture_weeks when current message asks for weeks", () => {
     const topics = mergeFollowUpTopics(
       ["academic_calendar"],

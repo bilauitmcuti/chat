@@ -98,9 +98,15 @@ import {
 } from "@/lib/chat/activity-match";
 import {
   buildChatAssistantSystemPrompt,
+  buildMcpDocsSystemPrompt,
   usesResearchStylePrompt,
 } from "@/lib/chat/chat-prompt";
-import { routeChatTopics, type ChatTopic } from "@/lib/chat/topic-router";
+import { loadMcpServerDocs } from "@/lib/chat/mcp-docs";
+import {
+  finalizeMcpDocsRoute,
+  routeChatTopics,
+  type ChatTopic,
+} from "@/lib/chat/topic-router";
 import {
   mergeFollowUpTopics,
   resolveFollowUpTurn,
@@ -227,6 +233,7 @@ export function shouldPreferSingleStream(input: {
   if (input.topics.length === 0) return true;
   // uitm_general alone → prefetch / single stream
   if (input.topics.length === 1 && input.topics[0] === "uitm_general") return true;
+  if (input.topics.length === 1 && input.topics[0] === "mcp_server") return true;
   // Single calendar topic → prefetch (even if complex)
   if (isCalendarOnlyTopics(input.topics) && input.topics.length === 1) return true;
   // Complex or multi-topic → FC agent loop
@@ -475,6 +482,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    topicRoute = finalizeMcpDocsRoute(
+      sanitizedMessage,
+      topicRoute,
+      followUp.carriedTopics
+    );
+    const isMcpDocsTurn =
+      topicRoute.topics.length === 1 && topicRoute.topics[0] === "mcp_server";
+
     const useIntentFilter = shouldUseCalendarIntentFilter(topicRoute, activityMatches.length);
 
     const useAgentPath = isChatAgentEnabled();
@@ -575,7 +590,12 @@ export async function POST(request: NextRequest) {
       : "";
     let systemPrompt = "";
 
-    if (useAgentTools) {
+    if (isMcpDocsTurn) {
+      const docs = await loadMcpServerDocs();
+      systemPrompt =
+        buildMcpDocsSystemPrompt(todayFormatted, docs.markdown) +
+        getModeSystemDirective(chatMode);
+    } else if (useAgentTools) {
       sessionListContext = buildSessionListContext(primaryGroup, effectiveSessions);
 
       if (topicRoute.topics.includes("public_holiday")) {
@@ -714,7 +734,7 @@ export async function POST(request: NextRequest) {
     });
 
     let prefetchDirective = "";
-    if (useAgentPath && !useAgentTools) {
+    if (useAgentPath && !useAgentTools && !isMcpDocsTurn) {
       const prefetch = await runDeterministicPrefetch(
         agentTurnContext,
         () => {},
@@ -779,12 +799,14 @@ export async function POST(request: NextRequest) {
       contextIntent
     );
 
-    const completionSuffix = isMinimalTurn
-      ? getMinimalChitchatInstruction()
-      : getCompletionInstruction(isSimple, asksDetail, needsList, hasMatchedActivity) +
-        understandingDirective +
-        clefDirective +
-        publicHolidayDirective;
+    const completionSuffix = isMcpDocsTurn
+      ? "\n\nAnswer from the MCP server documentation above. Finish every sentence. Copy config, commands, and URLs exactly. Do not invent setup."
+      : isMinimalTurn
+        ? getMinimalChitchatInstruction()
+        : getCompletionInstruction(isSimple, asksDetail, needsList, hasMatchedActivity) +
+          understandingDirective +
+          clefDirective +
+          publicHolidayDirective;
 
     const systemPromptWithCompletion =
       systemPrompt + prefetchDirective + completionSuffix;
@@ -857,13 +879,15 @@ export async function POST(request: NextRequest) {
       return cachedLegacyFallbackBase + completionSuffix + extraSuffix;
     };
 
-    const validationActivityPool = !useResearchOnly
-      ? getActivitiesFromSessions(loadSessions, selectedProgram, primaryGroup)
-      : [];
-    const allowedDates = !useResearchOnly
-      ? collectAllowedDateTokens(validationActivityPool)
-      : new Set<string>();
-    if (!useResearchOnly) {
+    const validationActivityPool =
+      !useResearchOnly && !isMcpDocsTurn
+        ? getActivitiesFromSessions(loadSessions, selectedProgram, primaryGroup)
+        : [];
+    const allowedDates =
+      !useResearchOnly && !isMcpDocsTurn
+        ? collectAllowedDateTokens(validationActivityPool)
+        : new Set<string>();
+    if (!useResearchOnly && !isMcpDocsTurn) {
       addDatesFromContextText(allowedDates, dataContextFull);
       addDatesFromContextText(allowedDates, primaryContext);
     }
@@ -1057,6 +1081,7 @@ export async function POST(request: NextRequest) {
       if (
         Date.now() - turnStartMs < RETRY_BUDGET_SKIP_MS &&
         !useResearchOnly &&
+        !isMcpDocsTurn &&
         !hasMatchedActivity &&
         allowedDates.size > 0 &&
         !(useAgentTools && agentUsedCalendarTools(turnToolsUsed)) &&
@@ -1093,7 +1118,15 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      let cleanedFirst = normalizeAssistantTables(cleanAiReply(rawReply));
+      const cleanTurnReply = (reply: string) =>
+        normalizeAssistantTables(
+          cleanAiReply(
+            reply,
+            isMcpDocsTurn ? { preserveSetupDetail: true } : undefined
+          )
+        );
+
+      let cleanedFirst = cleanTurnReply(rawReply);
       let retried: "incomplete" | "language" | undefined;
       const incomplete =
         Date.now() - turnStartMs < RETRY_BUDGET_SKIP_MS &&
@@ -1133,7 +1166,7 @@ export async function POST(request: NextRequest) {
             );
           }
           retryReply = await ensureNonEmptyReply(retryReply, onToken);
-          const cleanedRetry = normalizeAssistantTables(cleanAiReply(retryReply));
+          const cleanedRetry = cleanTurnReply(retryReply);
           if (cleanedRetry.length >= cleanedFirst.length) {
             cleanedFirst = cleanedRetry;
             retried = "incomplete";
@@ -1176,7 +1209,7 @@ export async function POST(request: NextRequest) {
             );
           }
           langRetry = await ensureNonEmptyReply(langRetry, onToken);
-          const cleanedLang = normalizeAssistantTables(cleanAiReply(langRetry));
+          const cleanedLang = cleanTurnReply(langRetry);
           if (cleanedLang.trim()) {
             cleanedFirst = cleanedLang;
             retried = "language";

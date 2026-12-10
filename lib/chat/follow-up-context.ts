@@ -5,8 +5,10 @@ import {
   messageAsksAcademicCalendar,
   messageAsksDayStatus,
   messageAsksLectureWeeks,
+  messageAsksMcpDocs,
   messageAsksPublicHoliday,
   messageAsksUitmGeneral,
+  messageLeavesMcpDocs,
   routeChatTopics,
   type ChatTopic,
 } from "@/lib/chat/topic-router";
@@ -85,7 +87,22 @@ export function mergeFollowUpTopics(
   message: string,
   hasNamedActivity: boolean
 ): ChatTopic[] {
+  if (messageAsksMcpDocs(message)) return ["mcp_server"];
+
+  const asksOther =
+    messageAsksPublicHoliday(message) ||
+    messageAsksLectureWeeks(message) ||
+    messageAsksUitmGeneral(message) ||
+    hasNamedActivity ||
+    messageAsksDayStatus(message) ||
+    messageAsksAcademicCalendar(message);
+
+  if (carriedTopics.includes("mcp_server") && !asksOther) {
+    return ["mcp_server"];
+  }
+
   const topics = new Set<ChatTopic>(carriedTopics);
+  if (asksOther) topics.delete("mcp_server");
 
   if (messageAsksPublicHoliday(message)) topics.add("public_holiday");
   if (messageAsksLectureWeeks(message)) topics.add("lecture_weeks");
@@ -114,6 +131,22 @@ export function resolveFollowUpTurn(params: {
   const prior = findPriorSubstantiveUser(history);
   const isClarifying =
     Boolean(prior) && looksLikeClarifyingReply(message, history);
+
+  const shortFollowUp =
+    message.trim().split(/\s+/).filter(Boolean).length <= 8 &&
+    message.trim().length <= 80;
+  if (
+    prior?.topics.includes("mcp_server") &&
+    shortFollowUp &&
+    !messageLeavesMcpDocs(message)
+  ) {
+    return {
+      isClarifyingFollowUp: false,
+      carriedTopics: ["mcp_server"],
+      effectiveQuery: `${prior.content} ${message}`.trim(),
+      suppressMinimalTurn: true,
+    };
+  }
 
   if (!isClarifying || !prior) {
     return {

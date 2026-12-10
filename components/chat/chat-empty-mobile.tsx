@@ -88,7 +88,7 @@ export function ChatEmptyMobile({
         <ChatComposerForm
           {...composer}
           composerSlot="active"
-          showDisclaimer={false}
+          showDisclaimer
           className="lg:px-0"
         />
         <SuggestionStack
@@ -98,9 +98,6 @@ export function ChatEmptyMobile({
           isLoading={suggestionsLoading}
           onSelect={onSuggestionSelect}
         />
-        <span className="mx-auto mt-2 block w-full min-w-0 max-w-[600px] px-2 text-center text-xs text-muted-foreground md:px-0 lg:hidden">
-          AI can make mistakes. Check important info.
-        </span>
       </div>
       </div>
     </div>

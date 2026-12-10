@@ -41,9 +41,9 @@ export function resolveSeoTargets(host?: string | null): SeoTargets {
   return { origin: SITE_ORIGIN, shareUrl: SITE_ORIGIN };
 }
 
-export const CHAT_SEO_TITLE = "Chat - Bila UiTM Cuti";
+export const CHAT_SEO_TITLE = "Chat - Kalendar Akademik";
 export const CHAT_SEO_DESCRIPTION =
-  "Tanya soalan kalendar akademik UiTM dengan pembantu AI. Semak tarikh cuti, pendaftaran, kuliah, dan peperiksaan.";
+  "Tanya soalan kalendar akademik UiTM. Semak tarikh cuti, pendaftaran, kuliah, dan peperiksaan dengan pembantu AI.";
 
 export function buildSiteNavigationSchemaElements() {
   return [

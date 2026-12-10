@@ -1,14 +1,14 @@
 import { FALLBACK_DEFAULT_SESSION_MAP, type MetaResponse } from "./calendar-api";
 
 /** Group A (Foundation/Professional) sessions served by this app. */
-export const GROUP_A_SESSION_IDS = ["A-20264", "A-20272"] as const;
+export const GROUP_A_SESSION_IDS = ["A-20272"] as const;
 
 /** Group B sessions hidden from the program dropdown (passed semesters). */
 export const EXCLUDED_DROPDOWN_SESSION_IDS = ["B-20262"] as const;
 
 export type GroupASessionId = (typeof GROUP_A_SESSION_IDS)[number];
 
-export const GROUP_A_DEFAULT_SESSION_ID: GroupASessionId = "A-20264";
+export const GROUP_A_DEFAULT_SESSION_ID: GroupASessionId = "A-20272";
 
 const GROUP_A_SESSION_ID_SET = new Set<string>(GROUP_A_SESSION_IDS);
 const EXCLUDED_DROPDOWN_SESSION_ID_SET = new Set<string>(EXCLUDED_DROPDOWN_SESSION_IDS);

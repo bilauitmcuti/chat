@@ -1,6 +1,6 @@
 /** Decision helper — not a composer picker model. */
-export const CHAT_MODEL_CLEF = "@cf/cloudflare/clef" as const;
-export const CLEF_MODEL_SELECTOR = "clef" as const;
+export const CHAT_MODEL_CLEF = "@cf/cloudflare/clef-2" as const;
+export const CLEF_MODEL_SELECTOR = "clef-2" as const;
 
 export const CLEF_TOPIC_CONFIDENCE = 0.55;
 export const CLEF_INTENT_CONFIDENCE = 0.6;

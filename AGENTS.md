@@ -1,17 +1,16 @@
-# Cloud Agent Onboarding
+# Bila UiTM Cuti chat
 
-Instructions for AI agents and Cloudflare Workers deployment.
+AI chat assistant for the UiTM calendar. Next.js 16 on Cloudflare Workers through OpenNext, with Workers AI. Package manager is pnpm.
 
-## Setup (minimal, idempotent)
+## Setup
 
 ```bash
 pnpm install
-copy .env.example .env.local   # Windows — fill values before pnpm dev
-# cp .env.example .env.local   # macOS/Linux
-npx wrangler login             # required for local Workers AI binding
+cp .env.example .env.local   # fill in values before pnpm dev
+npx wrangler login           # required for the local Workers AI binding
 ```
 
-**Local dev 503 / `compatibility date "2026-07-08"`:** `pnpm dev` sets `MINIFLARE_WORKERD_PATH` via [`scripts/ensure-wrangler-home-persist.mjs`](scripts/ensure-wrangler-home-persist.mjs) (ExFAT-safe workerd on `~/.cache/buc-chat-bins/workerd`). A stale cached binary (e.g. workerd `2026-05-26`) only supports dates up to `2026-06-02` while remote Workers AI needs `2026-07-08+`. Fix: `pnpm install`, run `node scripts/ensure-wrangler-home-persist.mjs` (updates the cache from the current install), verify `~/.cache/buc-chat-bins/workerd --version` is ≥ `2026-07-08`, then restart `pnpm dev`.
+**Local dev 503 about a compatibility date:** the cached `workerd` binary is too old for remote Workers AI. `pnpm dev` refreshes the cache from the installed version ([`scripts/ensure-wrangler-home-persist.mjs`](scripts/ensure-wrangler-home-persist.mjs)), so run `pnpm install` and restart `pnpm dev`. If it still fails, check that `~/.cache/buc-chat-bins/workerd --version` is at least the date in the error.
 
 ## Required Environment
 
@@ -38,6 +37,7 @@ npx wrangler login             # required for local Workers AI binding
 | `pnpm install` | Install dependencies |
 | `pnpm lint` | Run ESLint |
 | `pnpm typecheck` | Run TypeScript check |
+| `pnpm test` | Run Vitest |
 | `pnpm build` | OpenNext Cloudflare Workers bundle → `.open-next/` |
 | `pnpm build:worker` | Alias for `pnpm build` (same OpenNext bundle) |
 | `pnpm dev` | Next.js dev server (Workers AI via `initOpenNextCloudflareForDev`) |
@@ -156,7 +156,7 @@ App mapping: [`lib/chat/dynamic-routes.ts`](lib/chat/dynamic-routes.ts). All dyn
 
 ## Chat API
 
-- UI: `/` ( `/chat` redirects to `/` )
+- UI: `/` on the chat subdomain, `/chat` on the apex (see [Dual-host URL behaviour](#dual-host-url-behaviour))
 - `POST /chat/api` — SSE stream or JSON cache hit
 - `POST /chat/feedback/api` — thumbs feedback
 
